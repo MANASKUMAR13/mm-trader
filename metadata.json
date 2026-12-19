@@ -1,0 +1,6 @@
+{
+  "name": "MM TRADER Business Management System",
+  "description": "Stock management, business analytics dashboard, daily expense tracking, and A4 GST billing system for MM TRADER (rods, cement, and polythene).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

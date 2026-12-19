@@ -1,0 +1,434 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Inventory product record for MM TRADER across ROD, CEMENT, and POLYTHIN categories.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ROD", "CEMENT", "POLYTHIN"]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "purchasePrice": {
+          "type": "number"
+        },
+        "sellingPrice": {
+          "type": "number"
+        },
+        "minStockAlert": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "unit",
+        "quantity",
+        "purchasePrice",
+        "sellingPrice",
+        "minStockAlert",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockLog": {
+      "title": "StockLog",
+      "description": "Audit log of stock additions, adjustments, and sale deductions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ROD", "CEMENT", "POLYTHIN"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["PURCHASE", "SALE", "ADJUSTMENT"]
+        },
+        "quantityChange": {
+          "type": "number"
+        },
+        "previousQty": {
+          "type": "number"
+        },
+        "newQty": {
+          "type": "number"
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "productId",
+        "productName",
+        "category",
+        "type",
+        "quantityChange",
+        "previousQty",
+        "newQty",
+        "unitPrice",
+        "reference",
+        "createdAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily business expense entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "amount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "description",
+        "category",
+        "amount",
+        "createdAt"
+      ]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "MM TRADER customer invoice header and totals.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "invoiceDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "totalDiscount": {
+          "type": "number"
+        },
+        "totalLabour": {
+          "type": "number"
+        },
+        "grandTotal": {
+          "type": "number"
+        },
+        "itemsCount": {
+          "type": "number"
+        },
+        "labourCount": {
+          "type": "number"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNumber",
+        "invoiceDate",
+        "customerName",
+        "customerPhone",
+        "subtotal",
+        "totalDiscount",
+        "totalLabour",
+        "grandTotal",
+        "itemsCount",
+        "labourCount",
+        "itemsSummary",
+        "createdAt"
+      ]
+    },
+    "BillItem": {
+      "title": "BillItem",
+      "description": "Individual product line item inside an MM TRADER invoice.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "billId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sno": {
+          "type": "number"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ROD", "CEMENT", "POLYTHIN"]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "rate": {
+          "type": "number"
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "grossAmount": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "netAmount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "billId",
+        "sno",
+        "productId",
+        "productName",
+        "category",
+        "unit",
+        "quantity",
+        "rate",
+        "discountPercent",
+        "grossAmount",
+        "discountAmount",
+        "netAmount",
+        "createdAt"
+      ]
+    },
+    "LabourEntry": {
+      "title": "LabourEntry",
+      "description": "Optional labour charge entry linked to an invoice.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "billId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "workersCount": {
+          "type": "number"
+        },
+        "costPerWorker": {
+          "type": "number"
+        },
+        "totalCost": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "billId",
+        "description",
+        "workersCount",
+        "costPerWorker",
+        "totalCost",
+        "createdAt"
+      ]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Per-owner invoice counter and default catalog initialization marker.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nextInvoiceSeq": {
+          "type": "number"
+        },
+        "seededDefaultCatalog": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "nextInvoiceSeq",
+        "seededDefaultCatalog",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Products stocked by MM TRADER."
+    },
+    "/stockLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StockLog" },
+      "description": "Stock movement history for purchases, sales, and adjustments."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Daily business expenses."
+    },
+    "/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Saved customer invoices."
+    },
+    "/bills/{billId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/BillItem" },
+      "description": "Product line items for each invoice."
+    },
+    "/bills/{billId}/labourEntries/{labourId}": {
+      "schema": { "$ref": "#/entities/LabourEntry" },
+      "description": "Optional labour entries for each invoice."
+    },
+    "/workspaceSettings/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Workspace invoice sequence and default catalog initialization sentinel."
+    }
+  }
+}

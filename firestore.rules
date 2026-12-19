@@ -1,0 +1,289 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && ownerId == request.auth.uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'muskalone247@gmail.com';
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['ROD', 'CEMENT', 'POLYTHIN'];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'category', 'unit', 'quantity',
+          'purchasePrice', 'sellingPrice', 'minStockAlert', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'unit', 'quantity',
+          'purchasePrice', 'sellingPrice', 'minStockAlert', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && (data.quantity is int || data.quantity is float) && data.quantity >= 0
+        && (data.purchasePrice is int || data.purchasePrice is float) && data.purchasePrice >= 0
+        && (data.sellingPrice is int || data.sellingPrice is float) && data.sellingPrice >= 0
+        && (data.minStockAlert is int || data.minStockAlert is float) && data.minStockAlert >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStockLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'productId', 'productName', 'category', 'type',
+          'quantityChange', 'previousQty', 'newQty', 'unitPrice', 'reference', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'productId', 'productName', 'category', 'type',
+          'quantityChange', 'previousQty', 'newQty', 'unitPrice', 'reference', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.type is string && data.type in ['PURCHASE', 'SALE', 'ADJUSTMENT']
+        && (data.quantityChange is int || data.quantityChange is float)
+        && (data.previousQty is int || data.previousQty is float) && data.previousQty >= 0
+        && (data.newQty is int || data.newQty is float) && data.newQty >= 0
+        && (data.unitPrice is int || data.unitPrice is float) && data.unitPrice >= 0
+        && data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['ownerId', 'date', 'description', 'category', 'amount', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'description', 'category', 'amount', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidDateStr(data.date)
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 240
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && (data.amount is int || data.amount is float) && data.amount > 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBill(data) {
+      return data.keys().hasAll([
+          'ownerId', 'invoiceNumber', 'invoiceDate', 'customerName', 'customerPhone',
+          'subtotal', 'totalDiscount', 'totalLabour', 'grandTotal',
+          'itemsCount', 'labourCount', 'itemsSummary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'invoiceNumber', 'invoiceDate', 'customerName', 'customerPhone',
+          'subtotal', 'totalDiscount', 'totalLabour', 'grandTotal',
+          'itemsCount', 'labourCount', 'itemsSummary', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 40
+        && isValidDateStr(data.invoiceDate)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() <= 24
+        && (data.subtotal is int || data.subtotal is float) && data.subtotal >= 0
+        && (data.totalDiscount is int || data.totalDiscount is float) && data.totalDiscount >= 0
+        && (data.totalLabour is int || data.totalLabour is float) && data.totalLabour >= 0
+        && (data.grandTotal is int || data.grandTotal is float) && data.grandTotal >= 0
+        && (data.itemsCount is int || data.itemsCount is float) && data.itemsCount >= 1 && data.itemsCount <= 100
+        && (data.labourCount is int || data.labourCount is float) && data.labourCount >= 0 && data.labourCount <= 50
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBillItem(data, billId) {
+      return data.keys().hasAll([
+          'ownerId', 'billId', 'sno', 'productId', 'productName', 'category', 'unit',
+          'quantity', 'rate', 'discountPercent', 'grossAmount', 'discountAmount', 'netAmount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'billId', 'sno', 'productId', 'productName', 'category', 'unit',
+          'quantity', 'rate', 'discountPercent', 'grossAmount', 'discountAmount', 'netAmount', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.billId == billId
+        && (data.sno is int || data.sno is float) && data.sno >= 1
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && (data.quantity is int || data.quantity is float) && data.quantity > 0
+        && (data.rate is int || data.rate is float) && data.rate >= 0
+        && (data.discountPercent is int || data.discountPercent is float) && data.discountPercent >= 0 && data.discountPercent <= 100
+        && (data.grossAmount is int || data.grossAmount is float) && data.grossAmount >= 0
+        && (data.discountAmount is int || data.discountAmount is float) && data.discountAmount >= 0
+        && (data.netAmount is int || data.netAmount is float) && data.netAmount >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLabourEntry(data, billId) {
+      return data.keys().hasAll([
+          'ownerId', 'billId', 'description', 'workersCount', 'costPerWorker', 'totalCost', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'billId', 'description', 'workersCount', 'costPerWorker', 'totalCost', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.billId == billId
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 120
+        && (data.workersCount is int || data.workersCount is float) && data.workersCount > 0
+        && (data.costPerWorker is int || data.costPerWorker is float) && data.costPerWorker >= 0
+        && (data.totalCost is int || data.totalCost is float) && data.totalCost >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll(['ownerId', 'nextInvoiceSeq', 'seededDefaultCatalog', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'nextInvoiceSeq', 'seededDefaultCatalog', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && (data.nextInvoiceSeq is int || data.nextInvoiceSeq is float) && data.nextInvoiceSeq >= 1
+        && data.seededDefaultCatalog is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /products/{productId} {
+      allow get: if isVerified() && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Restock or Adjust Quantity
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt'])
+          // Action: Update Pricing & Product Details
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'unit', 'quantity', 'purchasePrice', 'sellingPrice', 'minStockAlert', 'updatedAt'])
+          || isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(productId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /stockLogs/{logId} {
+      allow get: if isVerified() && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidStockLog(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/products/$(incoming().productId))
+        && getAfter(/databases/$(database)/documents/products/$(incoming().productId)).data.ownerId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isVerified() && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(expenseId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /bills/{billId} {
+      allow get: if isVerified() && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(billId)
+        && isValidBill(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+
+      match /items/{itemId} {
+        allow get: if isVerified() && isValidId(billId)
+          && (get(/databases/$(database)/documents/bills/$(billId)).data.ownerId == request.auth.uid || isAdmin());
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerified()
+          && isValidId(billId)
+          && isValidId(itemId)
+          && isValidBillItem(incoming(), billId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/bills/$(billId))
+          && getAfter(/databases/$(database)/documents/bills/$(billId)).data.ownerId == request.auth.uid;
+        allow update, delete: if false;
+      }
+
+      match /labourEntries/{labourId} {
+        allow get: if isVerified() && isValidId(billId)
+          && (get(/databases/$(database)/documents/bills/$(billId)).data.ownerId == request.auth.uid || isAdmin());
+        allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerified()
+          && isValidId(billId)
+          && isValidId(labourId)
+          && isValidLabourEntry(incoming(), billId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/bills/$(billId))
+          && getAfter(/databases/$(database)/documents/bills/$(billId)).data.ownerId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    match /workspaceSettings/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidWorkspaceSettings(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidWorkspaceSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nextInvoiceSeq', 'seededDefaultCatalog', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
